@@ -7,7 +7,7 @@ import { QuizQuestion, QuizRequest, QuizResponse } from '../models';
   providedIn: 'root',
 })
 export class Quiz {
-  private readonly apiUrl = 'https://your-backend-url.com/api/generic';
+  private readonly apiUrl = 'https://epic-backend-hkeeg5uc5-beingmartinbmcs-projects.vercel.app/api/generic';
   private readonly maxQuestions = 10;
   private seenQuestions = new Set<string>();
 

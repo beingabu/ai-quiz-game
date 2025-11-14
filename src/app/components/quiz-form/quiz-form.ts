@@ -31,7 +31,7 @@ interface QuizStats {
   styleUrl: './quiz-form.scss',
 })
 export class QuizForm implements OnInit {
-  private readonly apiUrl = 'https://your-backend-url.com/api/generic';
+  private readonly apiUrl = 'https://epic-backend-hkeeg5uc5-beingmartinbmcs-projects.vercel.app/api/generic';
 
   currentQuestion: QuizQuestion | null = null;
   selectedAnswer: number | null = null;

@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 
 interface QuizQuestion {
   id: number;
@@ -30,7 +30,7 @@ interface QuizStats {
   templateUrl: './quiz-form.html',
   styleUrl: './quiz-form.scss',
 })
-export class QuizForm implements OnInit {
+export class QuizForm implements OnInit, OnDestroy {
   private readonly apiUrl = 'https://epic-backend-f9tfcyn1d-beingmartinbmcs-projects.vercel.app/api/generic';
 
   currentQuestion: QuizQuestion | null = null;
@@ -43,7 +43,9 @@ export class QuizForm implements OnInit {
   selectedDifficulty: 'Easy' | 'Medium' | 'Hard' = 'Medium';
   questionTimer: any;
   gameTimer: any;
-  askedQuestions: string[] = [];
+
+  private questionQueue: QuizQuestion[] = [];
+  private currentQuestionIndex = 0;
 
   quizStats: QuizStats = {
     totalQuestions: 0,
@@ -94,24 +96,9 @@ export class QuizForm implements OnInit {
   ];
 
   difficulties: { value: 'Easy' | 'Medium' | 'Hard'; label: string; description: string; color: string }[] = [
-    {
-      value: 'Easy',
-      label: 'Easy',
-      description: '10 points per question',
-      color: 'success',
-    },
-    {
-      value: 'Medium',
-      label: 'Medium',
-      description: '20 points per question',
-      color: 'warning',
-    },
-    {
-      value: 'Hard',
-      label: 'Hard',
-      description: '30 points per question',
-      color: 'danger',
-    },
+    { value: 'Easy', label: 'Easy', description: '10 points per question', color: 'success' },
+    { value: 'Medium', label: 'Medium', description: '20 points per question', color: 'warning' },
+    { value: 'Hard', label: 'Hard', description: '30 points per question', color: 'danger' },
   ];
 
   private fallbackQuestions: { [key: string]: QuizQuestion[] } = {
@@ -121,27 +108,16 @@ export class QuizForm implements OnInit {
         question: 'Which programming language was created by Brendan Eich in 1995?',
         options: ['Python', 'JavaScript', 'Java', 'C++'],
         correctAnswer: 1,
-        explanation:
-          'JavaScript was created by Brendan Eich in just 10 days in 1995 while he was working at Netscape.',
-        difficulty: 'Medium',
-        category: 'Technology',
-        points: 20,
+        explanation: 'JavaScript was created by Brendan Eich in just 10 days in 1995 while he was working at Netscape.',
+        difficulty: 'Medium', category: 'Technology', points: 20,
       },
       {
         id: 2,
         question: "What does 'API' stand for in software development?",
-        options: [
-          'Application Programming Interface',
-          'Automated Program Integration',
-          'Advanced Programming Instructions',
-          'Application Process Indicator',
-        ],
+        options: ['Application Programming Interface', 'Automated Program Integration', 'Advanced Programming Instructions', 'Application Process Indicator'],
         correctAnswer: 0,
-        explanation:
-          'API stands for Application Programming Interface, which allows different software applications to communicate with each other.',
-        difficulty: 'Easy',
-        category: 'Technology',
-        points: 10,
+        explanation: 'API stands for Application Programming Interface, which allows different software applications to communicate with each other.',
+        difficulty: 'Easy', category: 'Technology', points: 10,
       },
       {
         id: 3,
@@ -149,46 +125,107 @@ export class QuizForm implements OnInit {
         options: ['Google', 'Microsoft', 'Facebook (Meta)', 'Twitter'],
         correctAnswer: 2,
         explanation: 'React.js was developed by Facebook (now Meta) and was first released in 2013.',
-        difficulty: 'Medium',
-        category: 'Technology',
-        points: 20,
+        difficulty: 'Medium', category: 'Technology', points: 20,
+      },
+      {
+        id: 4,
+        question: 'What does CSS stand for?',
+        options: ['Computer Style Sheets', 'Cascading Style Sheets', 'Creative Style System', 'Colorful Style Sheets'],
+        correctAnswer: 1,
+        explanation: 'CSS stands for Cascading Style Sheets, used to describe the presentation of HTML documents.',
+        difficulty: 'Easy', category: 'Technology', points: 10,
+      },
+      {
+        id: 5,
+        question: 'Which database is known as a NoSQL document database?',
+        options: ['MySQL', 'PostgreSQL', 'MongoDB', 'Oracle'],
+        correctAnswer: 2,
+        explanation: 'MongoDB is a NoSQL document-oriented database that stores data in flexible, JSON-like documents.',
+        difficulty: 'Medium', category: 'Technology', points: 20,
       },
     ],
     science: [
       {
-        id: 4,
+        id: 6,
         question: 'What is the chemical symbol for Gold?',
         options: ['Go', 'Gd', 'Au', 'Ag'],
         correctAnswer: 2,
-        explanation:
-          "The chemical symbol for Gold is Au, which comes from the Latin word 'aurum' meaning gold.",
-        difficulty: 'Medium',
-        category: 'Science',
-        points: 20,
+        explanation: "The chemical symbol for Gold is Au, which comes from the Latin word 'aurum' meaning gold.",
+        difficulty: 'Medium', category: 'Science', points: 20,
       },
       {
-        id: 5,
+        id: 7,
         question: 'How many chambers does a human heart have?',
         options: ['2', '3', '4', '5'],
         correctAnswer: 2,
-        explanation:
-          'The human heart has 4 chambers: two atria (upper chambers) and two ventricles (lower chambers).',
-        difficulty: 'Easy',
-        category: 'Science',
-        points: 10,
+        explanation: 'The human heart has 4 chambers: two atria (upper chambers) and two ventricles (lower chambers).',
+        difficulty: 'Easy', category: 'Science', points: 10,
+      },
+      {
+        id: 8,
+        question: 'What is the speed of light in a vacuum?',
+        options: ['300,000 km/s', '150,000 km/s', '500,000 km/s', '1,000,000 km/s'],
+        correctAnswer: 0,
+        explanation: 'Light travels at approximately 300,000 km/s (299,792,458 m/s) in a vacuum.',
+        difficulty: 'Medium', category: 'Science', points: 20,
+      },
+      {
+        id: 9,
+        question: 'What planet has the most moons in our solar system?',
+        options: ['Jupiter', 'Saturn', 'Uranus', 'Neptune'],
+        correctAnswer: 1,
+        explanation: 'Saturn has the most confirmed moons in our solar system, surpassing Jupiter in recent discoveries.',
+        difficulty: 'Hard', category: 'Science', points: 30,
+      },
+      {
+        id: 10,
+        question: 'What is the powerhouse of the cell?',
+        options: ['Nucleus', 'Ribosome', 'Mitochondria', 'Golgi apparatus'],
+        correctAnswer: 2,
+        explanation: 'Mitochondria are known as the powerhouse of the cell because they generate most of the cell\'s ATP energy.',
+        difficulty: 'Easy', category: 'Science', points: 10,
       },
     ],
     general: [
       {
-        id: 6,
+        id: 11,
         question: "Which planet is known as the 'Red Planet'?",
         options: ['Venus', 'Mars', 'Jupiter', 'Saturn'],
         correctAnswer: 1,
-        explanation:
-          "Mars is called the 'Red Planet' because of its reddish appearance, caused by iron oxide (rust) on its surface.",
-        difficulty: 'Easy',
-        category: 'General',
-        points: 10,
+        explanation: "Mars is called the 'Red Planet' because of its reddish appearance, caused by iron oxide (rust) on its surface.",
+        difficulty: 'Easy', category: 'General', points: 10,
+      },
+      {
+        id: 12,
+        question: 'What is the largest ocean on Earth?',
+        options: ['Atlantic', 'Indian', 'Arctic', 'Pacific'],
+        correctAnswer: 3,
+        explanation: 'The Pacific Ocean is the largest and deepest ocean, covering more than 63 million square miles.',
+        difficulty: 'Easy', category: 'General', points: 10,
+      },
+      {
+        id: 13,
+        question: 'Who painted the Mona Lisa?',
+        options: ['Michelangelo', 'Leonardo da Vinci', 'Raphael', 'Donatello'],
+        correctAnswer: 1,
+        explanation: 'The Mona Lisa was painted by Leonardo da Vinci, likely between 1503 and 1519.',
+        difficulty: 'Easy', category: 'General', points: 10,
+      },
+      {
+        id: 14,
+        question: 'What is the tallest mountain in the world?',
+        options: ['K2', 'Kangchenjunga', 'Mount Everest', 'Lhotse'],
+        correctAnswer: 2,
+        explanation: 'Mount Everest stands at 8,849 meters (29,032 ft) and is the tallest mountain above sea level.',
+        difficulty: 'Easy', category: 'General', points: 10,
+      },
+      {
+        id: 15,
+        question: 'How many continents are there on Earth?',
+        options: ['5', '6', '7', '8'],
+        correctAnswer: 2,
+        explanation: 'There are 7 continents: Africa, Antarctica, Asia, Australia, Europe, North America, and South America.',
+        difficulty: 'Easy', category: 'General', points: 10,
       },
     ],
   };
@@ -205,12 +242,17 @@ export class QuizForm implements OnInit {
     this.gameStarted = true;
     this.gameEnded = false;
     this.resetQuizStats();
-    await this.generateNewQuestion();
+
+    this.isLoading = true;
+    await this.fetchAllQuestions();
+    this.isLoading = false;
+
+    this.showNextFromQueue();
     this.startQuestionTimer();
   }
 
   resetQuizStats() {
-    this.askedQuestions = [];
+    this.currentQuestionIndex = 0;
     this.quizStats = {
       totalQuestions: 0,
       correctAnswers: 0,
@@ -221,95 +263,75 @@ export class QuizForm implements OnInit {
     };
   }
 
-  async generateNewQuestion() {
-    this.isLoading = true;
+  private async fetchAllQuestions() {
+    try {
+      const aiQuestions = await this.generateAllAIQuestions();
+      if (aiQuestions && aiQuestions.length >= 5) {
+        this.questionQueue = aiQuestions;
+      } else {
+        this.questionQueue = this.buildFallbackQueue();
+      }
+    } catch (error) {
+      console.error('Error fetching questions:', error);
+      this.questionQueue = this.buildFallbackQueue();
+    }
+  }
+
+  private showNextFromQueue() {
     this.selectedAnswer = null;
     this.showAnswer = false;
     this.quizStats.timeLeft = 30;
 
-    try {
-      const aiQuestion = await this.generateAIQuestion();
-      if (aiQuestion) {
-        this.currentQuestion = aiQuestion;
-        this.askedQuestions.push(aiQuestion.question);
-        if (this.askedQuestions.length > 10) {
-          this.askedQuestions = this.askedQuestions.slice(-10);
-        }
-      } else {
-        this.currentQuestion = this.getFallbackQuestion();
-        if (this.currentQuestion) {
-          this.askedQuestions.push(this.currentQuestion.question);
-          if (this.askedQuestions.length > 10) {
-            this.askedQuestions = this.askedQuestions.slice(-10);
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Error generating question:', error);
+    if (this.currentQuestionIndex < this.questionQueue.length) {
+      this.currentQuestion = this.questionQueue[this.currentQuestionIndex];
+      this.currentQuestionIndex++;
+    } else {
       this.currentQuestion = this.getFallbackQuestion();
-      if (this.currentQuestion) {
-        this.askedQuestions.push(this.currentQuestion.question);
-        if (this.askedQuestions.length > 10) {
-          this.askedQuestions = this.askedQuestions.slice(-10);
-        }
-      }
     }
-
-    this.isLoading = false;
   }
 
-  async generateAIQuestion(): Promise<QuizQuestion | null> {
-    const prompt = this.generateQuestionPrompt();
+  private async generateAllAIQuestions(): Promise<QuizQuestion[]> {
+    const prompt = this.generateBatchPrompt();
 
     try {
       const response = await this.http
-        .post(this.apiUrl, {
-          prompt,
-          text: '',
-        })
+        .post(this.apiUrl, { prompt, text: '' })
         .toPromise();
 
       if (response && typeof response === 'object' && 'data' in (response as any)) {
         const responseData = (response as any).data as any;
-        if (responseData && 'choices' in responseData && Array.isArray(responseData.choices) && responseData.choices.length > 0) {
+        if (responseData?.choices?.length > 0) {
           const aiResponse = responseData.choices[0].message.content;
-          return this.parseAIQuestion(aiResponse);
+          return this.parseBatchResponse(aiResponse);
         }
       }
     } catch (error) {
       console.error('Error calling AI API:', error);
     }
 
-    return null;
+    return [];
   }
 
-  generateQuestionPrompt(): string {
+  private generateBatchPrompt(): string {
     const categoryInfo = this.categories.find((c) => c.value === this.selectedCategory);
     const difficultyInfo = this.difficulties.find((d) => d.value === this.selectedDifficulty);
 
-    const recentQuestions = this.askedQuestions.slice(-5);
-    const questionContext =
-      recentQuestions.length > 0
-        ? `AVOID REPEATING these recent topics: ${recentQuestions.join(', ')}`
-        : 'This is the first question in this session.';
-
-    return `Generate a UNIQUE ${this.selectedDifficulty} difficulty quiz question about ${categoryInfo?.label}.
-
-${questionContext}
+    return `Generate exactly 10 UNIQUE ${this.selectedDifficulty} difficulty quiz questions about ${categoryInfo?.label}.
 
 CRITICAL REQUIREMENTS:
-- Generate a COMPLETELY DIFFERENT question from any mentioned above
-- Focus on DIVERSE subtopics within ${categoryInfo?.description}
+- All 10 questions must be COMPLETELY DIFFERENT from each other
+- Cover DIVERSE subtopics within ${categoryInfo?.description}
 - Vary question types: definitions, applications, history, facts, comparisons
-- Use CURRENT and RELEVANT examples (2020-2025 preferred)
+- Use CURRENT and RELEVANT examples
 - Make each question EDUCATIONAL and INTERESTING
 
 STRICT FORMAT REQUIREMENTS:
 - Respond with ONLY the formatted question data
 - NO additional text, explanations, or markdown
-- Use the EXACT format below
+- Separate each question block with a blank line
+- Use the EXACT format below for EACH of the 10 questions
 
-FORMAT:
+FORMAT (repeat 10 times):
 QUESTION: [Your unique question here]
 OPTION_A: [First option]
 OPTION_B: [Second option]
@@ -322,46 +344,75 @@ CONTENT GUIDELINES:
 - ${this.selectedDifficulty} level: ${difficultyInfo?.description}
 - Keep question and options under 80 characters each
 - All options must be plausible and realistic
-- Include modern examples and recent developments when possible
 - Focus on practical knowledge and real-world applications
 
 TOPIC VARIETY FOR ${categoryInfo?.label}:
 ${this.getTopicSuggestions(this.selectedCategory)}
 
-QUESTION STYLES TO ROTATE:
-- "Which/What/Who/When/Where/How" questions
-- "What is the primary purpose of..."
-- "Which company/person/technology..."
-- "In what year was..."
-- "What programming concept/scientific principle..."
-
-Generate ONE completely unique question now:`;
+Generate all 10 questions now:`;
   }
 
-  getTopicSuggestions(category: string): string {
-    const suggestions: Record<string, string> = {
-      technology:
-        'Programming languages, frameworks (React, Angular, Vue), databases, cloud computing, AI/ML, cybersecurity, mobile development, DevOps, blockchain, web standards',
-      science:
-        'Physics discoveries, chemistry elements, biology evolution, space exploration, medical breakthroughs, environmental science, quantum mechanics, genetics, neuroscience',
-      general:
-        'World records, cultural facts, geography trivia, current events, inventions, languages, literature, movies, music, social phenomena',
-      history:
-        'Ancient civilizations, world wars, revolutions, famous leaders, empires, discoveries, cultural movements, important dates, historical innovations',
-      geography:
-        'Countries and capitals, natural landmarks, climate zones, oceans and seas, mountain ranges, deserts, rivers, islands, population facts',
-      sports:
-        'Olympic records, famous athletes, team histories, sporting innovations, championships, world cups, athletic achievements, sports science',
-    };
-    return suggestions[category] || 'Various topics within this category';
+  private parseBatchResponse(aiResponse: string): QuizQuestion[] {
+    const questions: QuizQuestion[] = [];
+    const points = this.selectedDifficulty === 'Easy' ? 10 : this.selectedDifficulty === 'Medium' ? 20 : 30;
+
+    const blocks = aiResponse.trim().split(/\n\s*\n/);
+
+    for (const block of blocks) {
+      const parsed = this.parseSingleBlock(block);
+      if (parsed) {
+        questions.push({
+          ...parsed,
+          id: Date.now() + questions.length,
+          difficulty: this.selectedDifficulty,
+          category: this.selectedCategory,
+          points,
+        });
+      }
+      if (questions.length >= 10) break;
+    }
+
+    if (questions.length < 10) {
+      const lines = aiResponse.trim().split('\n');
+      let currentBlock: string[] = [];
+      for (const line of lines) {
+        if (line.trim().startsWith('QUESTION:') && currentBlock.length > 0) {
+          const parsed = this.parseSingleBlock(currentBlock.join('\n'));
+          if (parsed && !questions.some(q => q.question === parsed.question)) {
+            questions.push({
+              ...parsed,
+              id: Date.now() + questions.length,
+              difficulty: this.selectedDifficulty,
+              category: this.selectedCategory,
+              points,
+            });
+          }
+          currentBlock = [line];
+        } else {
+          currentBlock.push(line);
+        }
+        if (questions.length >= 10) break;
+      }
+      if (currentBlock.length > 0 && questions.length < 10) {
+        const parsed = this.parseSingleBlock(currentBlock.join('\n'));
+        if (parsed && !questions.some(q => q.question === parsed.question)) {
+          questions.push({
+            ...parsed,
+            id: Date.now() + questions.length,
+            difficulty: this.selectedDifficulty,
+            category: this.selectedCategory,
+            points,
+          });
+        }
+      }
+    }
+
+    return questions;
   }
 
-  parseAIQuestion(aiResponse: string): QuizQuestion | null {
+  private parseSingleBlock(block: string): Omit<QuizQuestion, 'id' | 'difficulty' | 'category' | 'points'> | null {
     try {
-      const lines = aiResponse
-        .trim()
-        .split('\n')
-        .map((line) => line.trim());
+      const lines = block.trim().split('\n').map(l => l.trim());
 
       let question = '';
       const options: string[] = [];
@@ -380,54 +431,54 @@ Generate ONE completely unique question now:`;
         } else if (line.startsWith('OPTION_D:')) {
           options[3] = line.substring('OPTION_D:'.length).trim();
         } else if (line.startsWith('CORRECT:')) {
-          const correctLetter = line.substring('CORRECT:'.length).trim().toUpperCase();
-          correctAnswer = ['A', 'B', 'C', 'D'].indexOf(correctLetter);
+          const letter = line.substring('CORRECT:'.length).trim().toUpperCase();
+          correctAnswer = ['A', 'B', 'C', 'D'].indexOf(letter);
         } else if (line.startsWith('EXPLANATION:')) {
           explanation = line.substring('EXPLANATION:'.length).trim();
         }
       }
 
-      if (question && options.length === 4 && correctAnswer >= 0 && explanation) {
-        const points =
-          this.selectedDifficulty === 'Easy'
-            ? 10
-            : this.selectedDifficulty === 'Medium'
-            ? 20
-            : 30;
-        return {
-          id: Date.now(),
-          question,
-          options,
-          correctAnswer,
-          explanation,
-          difficulty: this.selectedDifficulty,
-          category: this.selectedCategory,
-          points,
-        };
+      if (question && options.filter(Boolean).length === 4 && correctAnswer >= 0 && explanation) {
+        return { question, options, correctAnswer, explanation };
       }
     } catch (error) {
-      console.error('Error parsing AI question:', error);
+      console.error('Error parsing question block:', error);
     }
-
     return null;
   }
 
+  getTopicSuggestions(category: string): string {
+    const suggestions: Record<string, string> = {
+      technology: 'Programming languages, frameworks (React, Angular, Vue), databases, cloud computing, AI/ML, cybersecurity, mobile development, DevOps, blockchain, web standards',
+      science: 'Physics discoveries, chemistry elements, biology evolution, space exploration, medical breakthroughs, environmental science, quantum mechanics, genetics, neuroscience',
+      general: 'World records, cultural facts, geography trivia, current events, inventions, languages, literature, movies, music, social phenomena',
+      history: 'Ancient civilizations, world wars, revolutions, famous leaders, empires, discoveries, cultural movements, important dates, historical innovations',
+      geography: 'Countries and capitals, natural landmarks, climate zones, oceans and seas, mountain ranges, deserts, rivers, islands, population facts',
+      sports: 'Olympic records, famous athletes, team histories, sporting innovations, championships, world cups, athletic achievements, sports science',
+    };
+    return suggestions[category] || 'Various topics within this category';
+  }
+
+  private buildFallbackQueue(): QuizQuestion[] {
+    const pool = this.fallbackQuestions[this.selectedCategory] || this.fallbackQuestions['technology'];
+    const points = this.selectedDifficulty === 'Easy' ? 10 : this.selectedDifficulty === 'Medium' ? 20 : 30;
+
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const queue: QuizQuestion[] = [];
+
+    for (let i = 0; i < 10; i++) {
+      const source = shuffled[i % shuffled.length];
+      queue.push({ ...source, id: Date.now() + i, points, difficulty: this.selectedDifficulty });
+    }
+
+    return queue;
+  }
+
   getFallbackQuestion(): QuizQuestion {
-    const categoryQuestions =
-      this.fallbackQuestions[this.selectedCategory] || this.fallbackQuestions['technology'];
-    const randomIndex = Math.floor(Math.random() * categoryQuestions.length);
-    const question = { ...categoryQuestions[randomIndex], id: Date.now() };
-
-    const points =
-      this.selectedDifficulty === 'Easy'
-        ? 10
-        : this.selectedDifficulty === 'Medium'
-        ? 20
-        : 30;
-    question.points = points;
-    question.difficulty = this.selectedDifficulty;
-
-    return question;
+    const pool = this.fallbackQuestions[this.selectedCategory] || this.fallbackQuestions['technology'];
+    const randomIndex = Math.floor(Math.random() * pool.length);
+    const points = this.selectedDifficulty === 'Easy' ? 10 : this.selectedDifficulty === 'Medium' ? 20 : 30;
+    return { ...pool[randomIndex], id: Date.now(), points, difficulty: this.selectedDifficulty };
   }
 
   selectAnswer(answerIndex: number) {
@@ -457,11 +508,11 @@ Generate ONE completely unique question now:`;
     }
   }
 
-  async nextQuestion() {
+  nextQuestion() {
     if (this.quizStats.totalQuestions >= 10) {
       this.endGame();
     } else {
-      await this.generateNewQuestion();
+      this.showNextFromQueue();
       this.startQuestionTimer();
     }
   }

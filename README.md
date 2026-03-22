@@ -1,60 +1,87 @@
-# AiQuizGame
+# AI Quiz Challenge
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.8.
+An AI-powered quiz game built with Angular. Test your knowledge across multiple categories with questions generated in real-time by an AI backend.
 
-## Development server
+## Features
 
-To start a local development server, run:
+- **AI-Generated Questions** — Each question is crafted on the fly by an AI model, so no two games are the same.
+- **6 Categories** — Technology, Science, General Knowledge, History, Geography, and Sports.
+- **3 Difficulty Levels** — Easy (10 pts), Medium (20 pts), and Hard (30 pts) per question, plus a time bonus.
+- **10-Question Rounds** — 30-second timer per question with live stats for points, streak, and accuracy.
+- **Instant Feedback** — See correct/incorrect results with explanations after each answer.
+- **Score & Grade** — Final results screen with percentage, letter grade, best streak, and total points.
+- **Fallback Questions** — Offline-ready with a built-in question bank if the AI backend is unavailable.
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Angular 20 |
+| Language | TypeScript 5.9 |
+| Styling | SCSS with glassmorphism design |
+| Fonts | Inter (Google Fonts) |
+| HTTP | Angular HttpClient |
+| AI Backend | Vercel-hosted API |
+| Deployment | GitHub Pages |
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 20+
+- npm 9+
+
+### Install & Run
 
 ```bash
+npm install
 ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open [http://localhost:4200](http://localhost:4200) in your browser.
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
+### Build for Production
 
 ```bash
 ng build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Output goes to `dist/ai-quiz-game/`.
 
-## Running unit tests
+## Project Structure
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
+```
+src/
+├── index.html              # Entry HTML with favicon & fonts
+├── styles.scss             # Global styles
+├── main.ts                 # Bootstrap
+└── app/
+    ├── app.ts              # Root component (header, bg effects, footer)
+    ├── app.html
+    ├── app.scss
+    ├── app.config.ts       # Providers (router, http, animations)
+    ├── app.routes.ts       # Single-route config
+    ├── models.ts           # Shared interfaces
+    ├── components/
+    │   └── quiz-form/      # Main quiz game component
+    │       ├── quiz-form.ts
+    │       ├── quiz-form.html
+    │       └── quiz-form.scss
+    └── services/
+        └── quiz.ts         # Quiz API service
 ```
 
-## Running end-to-end tests
+## How It Works
 
-For end-to-end (e2e) testing, run:
+1. Pick a **category** and **difficulty** on the setup screen.
+2. The app sends a prompt to the AI backend, which returns a unique quiz question.
+3. Answer within 30 seconds — faster answers earn a time bonus.
+4. After 10 questions, view your results with detailed stats.
 
-```bash
-ng e2e
-```
+## Deployment
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+The app auto-deploys to GitHub Pages via the workflow in `.github/workflows/deploy.yml` on pushes to `main`.
 
-## Additional Resources
+## License
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
-# portfolio
+MIT

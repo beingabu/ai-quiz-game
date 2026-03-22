@@ -1,304 +1,251 @@
-<div class="ai-quiz-game" id="ai-quiz-game">
-  <div class="apple-container">
-    <div class="quiz-content">
-      <div class="section-header">
-        <h2 class="section-title">🧠 AI Quiz Challenge</h2>
-        <p class="section-subtitle">Test your knowledge with AI-powered quiz questions</p>
-      </div>
+<div class="quiz-page" id="ai-quiz-game">
+  <div class="quiz-container">
 
-      <div class="quiz-setup apple-card" *ngIf="!gameStarted && !gameEnded">
-        <div class="card-content">
-          <div class="setup-header">
-            <h3 class="setup-title">Ready for a Brain Challenge? 🎯</h3>
-            <p class="setup-description">
-              Choose your category and difficulty level, then challenge yourself with AI-generated quiz questions!
-            </p>
-          </div>
-
-          <div class="setup-options">
-            <div class="option-group">
-              <label class="option-label">Choose Your Topic</label>
-              <div class="category-grid">
-                <button
-                  *ngFor="let category of categories"
-                  class="category-btn"
-                  [class.active]="selectedCategory === category.value"
-                  (click)="selectedCategory = category.value"
-                >
-                  <span class="category-icon">{{ category.icon }}</span>
-                  <div class="category-info">
-                    <span class="category-text">{{ category.label }}</span>
-                    <span class="category-desc">{{ category.description }}</span>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            <div class="option-group">
-              <label class="option-label">Choose Difficulty Level</label>
-              <div class="difficulty-buttons">
-                <button
-                  *ngFor="let difficulty of difficulties"
-                  class="difficulty-btn"
-                  [class.active]="selectedDifficulty === difficulty.value"
-                  [class]="difficulty.color"
-                  (click)="selectedDifficulty = difficulty.value"
-                >
-                  <span class="diff-label">{{ difficulty.label }}</span>
-                  <span class="diff-desc">{{ difficulty.description }}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="setup-footer">
-            <button class="apple-btn apple-btn-primary start-game-btn" (click)="startGame()">
-              <span>Start Quiz Challenge</span>
-            </button>
-            <div class="game-info">
-              <span class="info-item">📝 10 Questions</span>
-              <span class="info-item">⏱️ 30 seconds each</span>
-              <span class="info-item">🤖 AI Generated</span>
-              <span class="info-item">🏆 Score &amp; Streak</span>
-            </div>
-          </div>
+    <!-- ===== HERO + SETUP SCREEN ===== -->
+    <div class="screen screen--setup" *ngIf="!gameStarted && !gameEnded">
+      <div class="hero">
+        <div class="hero-chip">
+          <span class="chip-dot"></span>
+          <span>AI-Generated Questions</span>
         </div>
+        <h1 class="hero-title">
+          Test Your<br>
+          <span class="gradient-text">Knowledge</span>
+        </h1>
+        <p class="hero-subtitle">Challenge yourself with AI-crafted quiz questions across multiple categories. Pick your topic, choose your difficulty, and see how you stack up.</p>
       </div>
 
-      <div class="quiz-playing apple-card" *ngIf="gameStarted && !gameEnded && !isLoading">
-        <div class="card-content">
-          <div class="quiz-progress">
-            <div class="progress-info">
-              <span class="question-counter">Question {{ quizStats.totalQuestions + 1 }} of 10</span>
-              <div
-                class="timer-display"
-                [class.warning]="quizStats.timeLeft <= 10"
-                [class.danger]="quizStats.timeLeft <= 5"
-              >
-                <span class="time-left">{{ quizStats.timeLeft }}s</span>
-              </div>
-            </div>
-            <div class="progress-bar">
-              <div
-                class="progress-fill"
-                [style.width.%]="((quizStats.totalQuestions + 1) / 10) * 100"
-              ></div>
-            </div>
-            <div class="timer-bar">
-              <div
-                class="timer-fill"
-                [style.width.%]="(quizStats.timeLeft / 30) * 100"
-                [class.warning]="quizStats.timeLeft <= 10"
-                [class.danger]="quizStats.timeLeft <= 5"
-              ></div>
-            </div>
-          </div>
-
-          <div class="quiz-stats-live" *ngIf="quizStats.totalQuestions > 0">
-            <div class="stat-item">
-              <span class="stat-value">{{ quizStats.totalPoints }}</span>
-              <span class="stat-label">Points</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-value">{{ quizStats.streak }}</span>
-              <span class="stat-label">Streak</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-value">{{ getScorePercentage() }}%</span>
-              <span class="stat-label">Accuracy</span>
-            </div>
-          </div>
-
-          <div class="question-container" *ngIf="currentQuestion">
-            <div class="question-header">
-              <div class="question-meta">
-                <span class="difficulty-badge" [class]="getDifficultyColor()">
-                  {{ currentQuestion.difficulty }}
-                </span>
-                <span class="category-badge">
-                  {{ getCategoryIcon() }} {{ getCategoryLabel() }}
-                </span>
-                <span class="points-badge">
-                  {{ currentQuestion.points }} pts
-                </span>
-              </div>
-            </div>
-
-            <h3 class="question-text">{{ currentQuestion.question }}</h3>
-
-            <div class="answer-options">
-              <button
-                *ngFor="let option of currentQuestion.options; let i = index"
-                class="answer-option"
-                [class.selected]="selectedAnswer === i"
-                [class.correct]="showAnswer && i === currentQuestion.correctAnswer"
-                [class.incorrect]="showAnswer && selectedAnswer === i && i !== currentQuestion.correctAnswer"
-                [class.disabled]="showAnswer || quizStats.timeLeft <= 0"
-                (click)="selectAnswer(i)"
-              >
-                <span class="option-letter">{{ ['A', 'B', 'C', 'D'][i] }}</span>
-                <span class="option-text">{{ option }}</span>
-                <span
-                  class="option-indicator"
-                  *ngIf="showAnswer && i === currentQuestion.correctAnswer"
-                  >✓</span
-                >
-                <span
-                  class="option-indicator incorrect"
-                  *ngIf="showAnswer && selectedAnswer === i && i !== currentQuestion.correctAnswer"
-                  >✗</span
-                >
-              </button>
-            </div>
-
-            <div class="answer-explanation" *ngIf="showAnswer">
-              <div class="explanation-header">
-                <span
-                  class="result-icon"
-                  [class.correct]="
-                    selectedAnswer === currentQuestion.correctAnswer && selectedAnswer !== -1
-                  "
-                  [class.incorrect]="
-                    selectedAnswer !== currentQuestion.correctAnswer || selectedAnswer === -1
-                  "
-                >
-                  {{
-                    selectedAnswer === currentQuestion.correctAnswer && selectedAnswer !== -1
-                      ? '🎉'
-                      : selectedAnswer === -1
-                      ? '⏰'
-                      : '💡'
-                  }}
-                </span>
-                <span class="result-text">
-                  {{
-                    selectedAnswer === currentQuestion.correctAnswer && selectedAnswer !== -1
-                      ? 'Correct!'
-                      : selectedAnswer === -1
-                      ? "Time's up!"
-                      : 'Not quite right'
-                  }}
-                </span>
-                <span
-                  class="points-earned"
-                  *ngIf="selectedAnswer === currentQuestion.correctAnswer && selectedAnswer !== -1"
-                >
-                  +{{ getTotalPoints() }} points
-                </span>
-              </div>
-              <p class="explanation-text">{{ currentQuestion.explanation }}</p>
-            </div>
-
-            <div class="question-actions">
-              <button
-                class="apple-btn apple-btn-primary"
-                *ngIf="!showAnswer && selectedAnswer !== null && quizStats.timeLeft > 0"
-                (click)="submitAnswer()"
-              >
-                Submit Answer
-              </button>
-
-              <button
-                class="apple-btn apple-btn-primary"
-                *ngIf="showAnswer"
-                (click)="nextQuestion()"
-              >
-                {{ quizStats.totalQuestions >= 10 ? 'View Results' : 'Next Question' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="quiz-loading apple-card" *ngIf="isLoading">
-        <div class="card-content">
-          <div class="loading-content">
-            <div class="ai-loader">
-              <div class="loader-brain">🤖</div>
-              <div class="loader-dots">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-            </div>
-            <h3 class="loading-title">AI is crafting your question...</h3>
-            <p class="loading-subtitle">
-              Generating {{ selectedDifficulty.toLowerCase() }} {{ getCategoryLabel() }} question
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div class="quiz-results apple-card" *ngIf="gameEnded">
-        <div class="card-content">
-          <div class="results-header">
-            <div class="score-circle">
-              <div class="score-value">{{ getScorePercentage() }}%</div>
-              <div class="score-grade">{{ getScoreGrade() }}</div>
-            </div>
-            <h3 class="results-title">Quiz Complete! 🎊</h3>
-            <p class="results-subtitle">{{ getPerformanceMessage() }}</p>
-          </div>
-
-          <div class="results-stats">
-            <div class="stat-card">
-              <div class="stat-icon">📊</div>
-              <div class="stat-info">
-                <div class="stat-number">
-                  {{ quizStats.correctAnswers }}/{{ quizStats.totalQuestions }}
-                </div>
-                <div class="stat-description">Correct Answers</div>
-              </div>
-            </div>
-
-            <div class="stat-card">
-              <div class="stat-icon">⚡</div>
-              <div class="stat-info">
-                <div class="stat-number">{{ quizStats.bestStreak }}</div>
-                <div class="stat-description">Best Streak</div>
-              </div>
-            </div>
-
-            <div class="stat-card">
-              <div class="stat-icon">🏆</div>
-              <div class="stat-info">
-                <div class="stat-number">{{ quizStats.totalPoints }}</div>
-                <div class="stat-description">Total Points</div>
-              </div>
-            </div>
-
-            <div class="stat-card">
-              <div class="stat-icon">🎯</div>
-              <div class="stat-info">
-                <div class="stat-number">{{ getCategoryIcon() }}</div>
-                <div class="stat-description">
-                  {{ selectedCategory | titlecase }} {{ selectedDifficulty }}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="results-actions">
-            <button class="apple-btn apple-btn-primary" (click)="restartGame()">
-              Play Again
-            </button>
+      <div class="setup-card glass-card">
+        <div class="setup-section">
+          <h3 class="setup-label">
+            <span class="label-icon">📂</span>
+            Pick a Category
+          </h3>
+          <div class="category-grid">
             <button
-              class="apple-btn apple-btn-secondary"
-              (click)="gameEnded = false; gameStarted = false"
+              *ngFor="let category of categories"
+              class="category-tile"
+              [class.active]="selectedCategory === category.value"
+              (click)="selectedCategory = category.value"
             >
-              Change Settings
+              <span class="tile-icon">{{ category.icon }}</span>
+              <span class="tile-name">{{ category.label }}</span>
+              <span class="tile-desc">{{ category.description }}</span>
+              <span class="tile-check" *ngIf="selectedCategory === category.value">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
             </button>
           </div>
+        </div>
 
-          <div class="results-footer">
-            <div class="challenge-message">
-              <p>
-                Want a bigger challenge? Try a different category or increase the difficulty!
-              </p>
-            </div>
+        <div class="setup-section">
+          <h3 class="setup-label">
+            <span class="label-icon">⚡</span>
+            Difficulty Level
+          </h3>
+          <div class="difficulty-row">
+            <button
+              *ngFor="let difficulty of difficulties"
+              class="diff-pill"
+              [class.active]="selectedDifficulty === difficulty.value"
+              [attr.data-level]="difficulty.color"
+              (click)="selectedDifficulty = difficulty.value"
+            >
+              <span class="pill-label">{{ difficulty.label }}</span>
+              <span class="pill-pts">{{ difficulty.description }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setup-action">
+          <button class="btn btn--primary btn--lg" (click)="startGame()">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 4L16 10L6 16V4Z" fill="currentColor"/></svg>
+            <span>Start Challenge</span>
+          </button>
+          <div class="meta-chips">
+            <span class="meta-chip">📝 10 Questions</span>
+            <span class="meta-chip">⏱ 30s Each</span>
+            <span class="meta-chip">🤖 AI Powered</span>
           </div>
         </div>
       </div>
     </div>
+
+    <!-- ===== LOADING SCREEN ===== -->
+    <div class="screen screen--loading" *ngIf="isLoading">
+      <div class="loader-card glass-card">
+        <div class="loader-visual">
+          <div class="loader-ring">
+            <div class="ring-inner"></div>
+          </div>
+          <div class="loader-icon">🧠</div>
+        </div>
+        <h3 class="loader-title">Generating your question...</h3>
+        <p class="loader-sub">Our AI is crafting a {{ selectedDifficulty.toLowerCase() }} {{ getCategoryLabel() }} question</p>
+        <div class="loader-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== GAMEPLAY SCREEN ===== -->
+    <div class="screen screen--play" *ngIf="gameStarted && !gameEnded && !isLoading">
+      <div class="play-header">
+        <div class="play-progress">
+          <div class="progress-label">
+            <span class="q-counter">Question {{ quizStats.totalQuestions + 1 }}<span class="q-of"> / 10</span></span>
+            <div class="timer-badge" [class.warning]="quizStats.timeLeft <= 10" [class.danger]="quizStats.timeLeft <= 5">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M7 4.5V7.5L9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <span>{{ quizStats.timeLeft }}s</span>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar" [style.width.%]="((quizStats.totalQuestions + 1) / 10) * 100"></div>
+          </div>
+          <div class="timer-track">
+            <div class="timer-bar" [style.width.%]="(quizStats.timeLeft / 30) * 100" [class.warning]="quizStats.timeLeft <= 10" [class.danger]="quizStats.timeLeft <= 5"></div>
+          </div>
+        </div>
+
+        <div class="live-stats" *ngIf="quizStats.totalQuestions > 0">
+          <div class="live-stat">
+            <span class="ls-val">{{ quizStats.totalPoints }}</span>
+            <span class="ls-lbl">Points</span>
+          </div>
+          <div class="live-stat-sep"></div>
+          <div class="live-stat">
+            <span class="ls-val">{{ quizStats.streak }}🔥</span>
+            <span class="ls-lbl">Streak</span>
+          </div>
+          <div class="live-stat-sep"></div>
+          <div class="live-stat">
+            <span class="ls-val">{{ getScorePercentage() }}%</span>
+            <span class="ls-lbl">Accuracy</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="question-card glass-card" *ngIf="currentQuestion">
+        <div class="q-badges">
+          <span class="badge" [attr.data-level]="getDifficultyColor()">{{ currentQuestion.difficulty }}</span>
+          <span class="badge badge--cat">{{ getCategoryIcon() }} {{ getCategoryLabel() }}</span>
+          <span class="badge badge--pts">{{ currentQuestion.points }} pts</span>
+        </div>
+
+        <h2 class="q-text">{{ currentQuestion.question }}</h2>
+
+        <div class="options-list">
+          <button
+            *ngFor="let option of currentQuestion.options; let i = index"
+            class="option-btn"
+            [class.selected]="selectedAnswer === i"
+            [class.correct]="showAnswer && i === currentQuestion.correctAnswer"
+            [class.incorrect]="showAnswer && selectedAnswer === i && i !== currentQuestion.correctAnswer"
+            [class.revealed]="showAnswer"
+            [disabled]="showAnswer || quizStats.timeLeft <= 0"
+            (click)="selectAnswer(i)"
+          >
+            <span class="opt-letter">{{ ['A', 'B', 'C', 'D'][i] }}</span>
+            <span class="opt-text">{{ option }}</span>
+            <span class="opt-icon" *ngIf="showAnswer && i === currentQuestion.correctAnswer">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 9.5L7.5 13L14 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="opt-icon opt-icon--wrong" *ngIf="showAnswer && selectedAnswer === i && i !== currentQuestion.correctAnswer">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M5 5L13 13M13 5L5 13" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="explanation-box" *ngIf="showAnswer">
+          <div class="exp-header">
+            <span class="exp-icon" [class.correct]="selectedAnswer === currentQuestion.correctAnswer && selectedAnswer !== -1">
+              {{ selectedAnswer === currentQuestion.correctAnswer && selectedAnswer !== -1 ? '🎉' : selectedAnswer === -1 ? '⏰' : '💡' }}
+            </span>
+            <span class="exp-result">
+              {{ selectedAnswer === currentQuestion.correctAnswer && selectedAnswer !== -1 ? 'Correct!' : selectedAnswer === -1 ? "Time\'s up!" : 'Not quite right' }}
+            </span>
+            <span class="exp-points" *ngIf="selectedAnswer === currentQuestion.correctAnswer && selectedAnswer !== -1">
+              +{{ getTotalPoints() }} pts
+            </span>
+          </div>
+          <p class="exp-body">{{ currentQuestion.explanation }}</p>
+        </div>
+
+        <div class="q-actions">
+          <button class="btn btn--primary" *ngIf="!showAnswer && selectedAnswer !== null && quizStats.timeLeft > 0" (click)="submitAnswer()">
+            Submit Answer
+          </button>
+          <button class="btn btn--primary" *ngIf="showAnswer" (click)="nextQuestion()">
+            {{ quizStats.totalQuestions >= 10 ? 'View Results' : 'Next Question →' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RESULTS SCREEN ===== -->
+    <div class="screen screen--results" *ngIf="gameEnded">
+      <div class="results-card glass-card">
+        <div class="results-hero">
+          <div class="score-ring" [attr.data-grade]="getScoreGrade()">
+            <svg viewBox="0 0 120 120" class="ring-svg">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(99,102,241,0.1)" stroke-width="8"/>
+              <circle cx="60" cy="60" r="52" fill="none" stroke="url(#scoreGrad)" stroke-width="8"
+                stroke-linecap="round"
+                [attr.stroke-dasharray]="326.7"
+                [attr.stroke-dashoffset]="326.7 - (326.7 * getScorePercentage() / 100)"
+                transform="rotate(-90 60 60)"/>
+              <defs>
+                <linearGradient id="scoreGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#818cf8"/>
+                  <stop offset="1" stop-color="#c084fc"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="ring-content">
+              <span class="ring-pct">{{ getScorePercentage() }}%</span>
+              <span class="ring-grade">{{ getScoreGrade() }}</span>
+            </div>
+          </div>
+          <h2 class="results-title">Quiz Complete!</h2>
+          <p class="results-msg">{{ getPerformanceMessage() }}</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <span class="st-icon">📊</span>
+            <span class="st-val">{{ quizStats.correctAnswers }}/{{ quizStats.totalQuestions }}</span>
+            <span class="st-lbl">Correct</span>
+          </div>
+          <div class="stat-tile">
+            <span class="st-icon">🔥</span>
+            <span class="st-val">{{ quizStats.bestStreak }}</span>
+            <span class="st-lbl">Best Streak</span>
+          </div>
+          <div class="stat-tile">
+            <span class="st-icon">🏆</span>
+            <span class="st-val">{{ quizStats.totalPoints }}</span>
+            <span class="st-lbl">Total Points</span>
+          </div>
+          <div class="stat-tile">
+            <span class="st-icon">{{ getCategoryIcon() }}</span>
+            <span class="st-val">{{ selectedCategory | titlecase }}</span>
+            <span class="st-lbl">{{ selectedDifficulty }}</span>
+          </div>
+        </div>
+
+        <div class="results-actions">
+          <button class="btn btn--primary" (click)="restartGame()">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 3V7H7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 7C4.5 4 7 2 10 2C13.866 2 17 5.134 17 9C17 12.866 13.866 16 10 16C7.5 16 5.3 14.7 4 12.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Play Again
+          </button>
+          <button class="btn btn--ghost" (click)="gameEnded = false; gameStarted = false">
+            Change Settings
+          </button>
+        </div>
+
+        <p class="results-tip">Try a different category or increase the difficulty for a bigger challenge!</p>
+      </div>
+    </div>
+
   </div>
 </div>
